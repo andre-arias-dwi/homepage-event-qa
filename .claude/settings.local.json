@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c \"from qa_script import domain_slug, auth_state_path, output_path; print\\(domain_slug\\('https://www.laithwaites.com'\\)\\); print\\(auth_state_path\\('https://www.laithwaites.com'\\)\\); print\\(output_path\\('https://www.laithwaites.com', False\\)\\); print\\(output_path\\('https://www.wsjwine.com', True\\)\\)\")"
+    ]
+  }
+}
