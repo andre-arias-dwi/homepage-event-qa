@@ -1,0 +1,79 @@
+WITH homepage_events AS (
+SELECT
+    brand,
+    event_category, --use for hero banner position law
+    event_subcategory, --normalize for featured categories
+    link_text,
+    link_url,
+    CASE
+        WHEN brand = 'WSJ'
+            AND (
+                    (event_category = 'unknown'
+                    AND lower(event_subcategory) not in ('free shipping on wine','not set')
+                    AND link_url not LIKE 'https://www.%')
+                    OR
+                    (event_category = 'clubs'
+                    AND lower(event_subcategory) not LIKE '%image'
+                    AND link_url not LIKE 'https://www.%')
+                )       
+            THEN 'homepage_hero_banners'
+        WHEN brand = 'LAW' AND event_category like 'hero banner%'      
+            THEN 'homepage_hero_banners'
+        WHEN event_category IN ('deals', 'categories')
+            THEN 'homepage_featured_categories'
+        WHEN event_category in ('unknown', 'unlimited')
+            THEN 'homepage_bottom_banners'
+        WHEN event_category = 'best selling'
+            THEN 'homepage_best_selling_cases'
+        WHEN event_category = 'clubs'
+            THEN 'homepage_clubs_and_more'
+        WHEN event_category = 'trending'
+            THEN 'homepage_trending_bottles'
+        WHEN event_category = 'support'
+            THEN 'homepage_have_a_question'
+        WHEN lower(trim(event_category)) in ('social', 'sms') and lower(trim(event_subcategory)) = 'sign up' 
+            THEN 'sms_signup'
+        WHEN lower(trim(event_category)) = 'social'
+            THEN 'homepage_connect_on_social'
+        ELSE 'homepage_other'
+    END AS creative_name,
+    --user_pseudo_id,
+    --session_id,
+    --event_date,
+FROM `tough-healer-395417.analytics_unified.fact_ga4_events`
+WHERE
+    event_name LIKE 'homepage_%'
+    AND event_date >= '2026-02-01'
+    and brand in ('WSJ', 'LAW')
+    and page_path in ('/')
+)
+SELECT
+    brand,
+    creative_name,
+    CASE
+        WHEN creative_name = 'homepage_hero_banners' AND brand = 'LAW' THEN LEFT(event_category, 13)
+        ELSE null
+    END AS creative_slot,
+    --event_subcategory,
+    CASE
+        WHEN creative_name = 'homepage_featured_categories' AND lower(event_subcategory) = 'sale' THEN 'latest offers'
+        WHEN creative_name = 'homepage_featured_categories' AND event_subcategory like 'category-6%' THEN 'latest offers'
+        WHEN creative_name = 'homepage_featured_categories' AND event_subcategory like 'category-1%' THEN 'red wine'
+        WHEN creative_name = 'homepage_featured_categories' AND event_subcategory like 'category-2%' THEN 'white wine'
+        WHEN creative_name = 'homepage_featured_categories' AND event_subcategory like 'category-3%' THEN 'mixed cases'
+        WHEN creative_name = 'homepage_featured_categories' AND event_subcategory like 'category-4%' THEN 'italian wine'
+        WHEN creative_name = 'homepage_featured_categories' AND event_subcategory like 'category-5%' THEN 'sparkling wine'
+        WHEN creative_name = 'homepage_bottom_banners' AND link_url = 'https://www.laithwaites.com/next/sommtv' THEN 'somm tv exclusive'
+        WHEN creative_name = 'homepage_bottom_banners' AND link_url = 'https://www.laithwaites.com/unlimited' THEN 'unlimited free shipping'
+        WHEN creative_name = 'homepage_bottom_banners' AND link_url = 'https://www.laithwaites.com/advantage' THEN 'advantage free shipping'
+        WHEN creative_name = 'homepage_bottom_banners' AND lower(trim(event_subcategory)) = 'shop now' THEN REGEXP_EXTRACT(link_url, r'[^/]+$')
+        WHEN creative_name = 'homepage_bottom_banners' AND lower(trim(event_subcategory)) LIKE 'shop now%' THEN REGEXP_EXTRACT(link_url, r'[^/]+$')
+        ELSE lower(event_subcategory)
+    END AS promotion_name,
+    --link_url,
+    count(*) AS event_count
+FROM homepage_events
+--where creative_name = 'homepage_bottom_banners'
+GROUP BY ALL
+ORDER BY brand, creative_name, promotion_name
+
