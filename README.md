@@ -116,6 +116,7 @@ Multiple notes are joined with semicolons.
 ## Using with a different site
 
 1. Run a logged-out pass first to see what gets discovered:
+
    ```bash
    python qa_script.py --url https://www.example.com
    ```
